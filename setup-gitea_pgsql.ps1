@@ -11,7 +11,7 @@
 # ==================== 可自訂參數區 ====================
 $GiteaRoot   = 'D:\gitea'
 $PgDataDir   = 'D:\pgsqldb'
-$PgVersion   = '18'                         # 固定主版號，避免日後跳版
+$PgVersion   = '19.0.1'                     # 固定主版號，避免日後跳版
 $PgAdminPass = 'P@ssw0rd'                   # 正式環境請務必更換
 $GiteaDbPass = 'P@ssw0rd'                   # 正式環境請務必更換
 $GiteaPort   = 3000
@@ -120,11 +120,11 @@ if (($oldDataDir -ine $newDataDir) -and (Test-Path $oldDataDir)) {
 # 4. 建立 Gitea 角色與資料庫（可重複執行）
 Write-Host '[4/6] 建立 Gitea 資料庫與角色...' -ForegroundColor Cyan
 if (-not (& $psql @psqlArgs -tAc "SELECT 1 FROM pg_roles WHERE rolname='gitea'")) {
-    "CREATE ROLE gitea WITH LOGIN PASSWORD '$GiteaDbPass';" | & $psql @psqlArgs
+    & $psql @psqlArgs -c "CREATE ROLE gitea WITH LOGIN PASSWORD '$GiteaDbPass';"
     Assert-ExitCode '建立角色'
 }
 if (-not (& $psql @psqlArgs -tAc "SELECT 1 FROM pg_database WHERE datname='gitea'")) {
-    "CREATE DATABASE gitea OWNER gitea ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0;" | & $psql @psqlArgs
+    & $psql @psqlArgs -c "CREATE DATABASE gitea OWNER gitea ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0;"
     Assert-ExitCode '建立資料庫'
 }
 Remove-Item Env:PGPASSWORD
@@ -143,7 +143,7 @@ $existingSvc = Get-Service -Name 'gitea' -ErrorAction SilentlyContinue
 if ($existingSvc -and $existingSvc.Status -ne 'Stopped') { Stop-Service -Name 'gitea' -Force }
 
 $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/go-gitea/gitea/releases/latest'
-$asset = $rel.assets | Where-Object { $_.name -match '^gitea-[\d\.]+-windows-4\.0-amd64\.exe$' } | Select-Object -First 1
+$asset = $rel.assets | Where-Object { $_.name -match '^gitea-[\d\.]+-windows-amd64\.exe$' } | Select-Object -First 1
 if (-not $asset) { throw '無法從 GitHub Releases 取得 Gitea Windows 執行檔。' }
 $ProgressPreference = 'SilentlyContinue'    # 大幅加快 PowerShell 5.1 下載速度
 Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $giteaExe -UseBasicParsing
