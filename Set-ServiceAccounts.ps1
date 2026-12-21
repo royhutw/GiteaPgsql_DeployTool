@@ -3,7 +3,7 @@
 
 $GiteaRoot = 'D:\gitea'
 $PgDataDir = 'D:\pgsqldb'
-$PgSvc     = 'postgresql-x64'
+$PgSvc     = 'postgresql-x64-19'
 $ErrorActionPreference = 'Stop'
 
 function Invoke-Checked([scriptblock]$Cmd) {

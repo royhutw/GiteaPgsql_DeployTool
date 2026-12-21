@@ -11,7 +11,7 @@
 # ==================== 可自訂參數區 ====================
 $GiteaRoot   = 'D:\gitea'
 $PgDataDir   = 'D:\pgsqldb'
-$PgVersion   = '19.0.1'                     # 固定主版號，避免日後跳版
+$PgVersion   = '19'                         # 固定主版號，避免日後跳版
 $PgAdminPass = 'P@ssw0rd'                   # 正式環境請務必更換
 $GiteaDbPass = 'P@ssw0rd'                   # 正式環境請務必更換
 $GiteaPort   = 3000
