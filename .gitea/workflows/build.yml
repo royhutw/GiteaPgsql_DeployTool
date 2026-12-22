@@ -29,3 +29,15 @@ jobs:
         run: |
           dotnet tool update --global Microsoft.Sbom.DotNetTool
           sbom-tool generate -b ./publish -bc . -pn HelloGiteaRunner -pv 1.0.0 -ps MyCompany -nsb https://example.com
+
+      - name: 5. 使用 Trivy 進行安全弱點掃描
+        shell: powershell
+        env:
+          # 指定固定的快取目錄，避免 LocalSystem 權限或每次重抓漏洞資料庫 (DB)
+          TRIVY_CACHE_DIR: D:\trivy-cache
+        run: |
+          # 方式 A：直接掃描步驟 4 產生的 SPDX SBOM 檔案（速度最快）
+          trivy sbom ./publish/_manifest/spdx_2.2/manifest.spdx.json --severity HIGH,CRITICAL --exit-code 1
+
+          # 方式 B：如果想連同專案目錄下的設定檔／秘密金鑰一起掃描，可改用以下指令：
+          # trivy fs . --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1
