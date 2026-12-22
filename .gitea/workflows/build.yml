@@ -1,0 +1,20 @@
+name: .NET 10 Windows Build
+
+on: [push]
+
+jobs:
+  build-and-run:
+    # 對應剛剛註冊的 windows:host 標籤
+    runs-on: windows
+    steps:
+      - name: 1. 檢出程式碼
+        uses: actions/checkout@v4
+
+      - name: 2. 確認 .NET 版本
+        run: dotnet --version
+
+      - name: 3. 建置專案 (Release)
+        run: dotnet build --configuration Release
+
+      - name: 4. 實際執行 Console 程式
+        run: dotnet run --no-build --configuration Release
