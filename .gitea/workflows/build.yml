@@ -6,6 +6,14 @@ jobs:
   build-and-audit:
     runs-on: windows
     steps:
+      - name: 查詢 Windows Workspace 路徑
+        shell: powershell
+        run: |
+          Write-Host "目前執行目錄 (Get-Location): $(Get-Location)"
+          Write-Host "GITEA_WORKSPACE 環境變數: $env:GITEA_WORKSPACE"
+          Write-Host "gitea.workspace 上下文: ${{ gitea.workspace }}"
+          Write-Host "RUNNER_WORKSPACE 上層目錄: $env:RUNNER_WORKSPACE"
+
       - name: 1. 檢出程式碼
         uses: actions/checkout@v4
 
