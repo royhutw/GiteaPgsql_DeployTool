@@ -1,0 +1,127 @@
+name: Build VB6
+
+on:
+  push:
+    branches: [ "master", "main", "release/**" ]
+  workflow_dispatch:
+
+jobs:
+  build-vb6:
+    # 建議在 config.yaml 中將此 label 的 runner 並行數設為 1
+    runs-on: [ "windows-server", "vb6" ]
+
+    # 請記得將Project1.vbp修改為你的專案檔案名稱
+    env:
+      VB6_EXE: 'C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.exe'
+      VBP_PATH: 'Project1.vbp'
+      OUT_DIR: 'dist'
+      LOG_PATH: 'build\vb6-make.log'
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Clean leftover VB6 processes and stale artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          # 1. 清理可能殘留的 VB6.exe（避免鎖檔或卡住）
+          $vb6Procs = Get-Process -Name "VB6" -ErrorAction SilentlyContinue
+          if ($vb6Procs) {
+            Write-Warning "Found leftover VB6.exe processes, terminating..."
+            $vb6Procs | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+
+          # 2. 清理前次建置暫存與輸出目錄
+          foreach ($dir in @($env:OUT_DIR, (Split-Path -Parent $env:LOG_PATH))) {
+            if ($dir -and (Test-Path $dir)) {
+              Remove-Item -Path $dir -Recurse -Force
+            }
+            if ($dir) {
+              New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            }
+          }
+
+          # 3. 清除 VB6 常見編譯暫存檔（依專案實際副檔名調整）
+          Get-ChildItem -Path "." -Recurse -Include "*.dca", "*.exp", "*.lib", "*.obj" -ErrorAction SilentlyContinue |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+
+      - name: Compile VB6 project with /make
+        shell: pwsh
+        run: |
+          $vb6 = $env:VB6_EXE
+          $vbp = (Resolve-Path $env:VBP_PATH).Path
+          $log = Join-Path (Get-Location).Path $env:LOG_PATH
+
+          if (-not (Test-Path $vb6)) {
+            throw "VB6.exe not found at: $vb6"
+          }
+
+          # 確保 .vbp 內 ExeName32 指向預期輸出路徑，或改用 /m 搭配腳本搬移
+          $proc = Start-Process -FilePath $vb6 `
+            -ArgumentList @("/make", "`"$vbp`"", "/out", "`"$log`"") `
+            -NoNewWindow `
+            -PassThru
+
+          # 設定逾時（例如 10 分鐘），防止互動對話框造成永久卡死
+          $timeoutSec = 600
+          if (-not $proc.WaitForExit($timeoutSec * 1000)) {
+            Write-Error "VB6.exe timed out after ${timeoutSec}s. Killing process tree..."
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            Get-Process -Name "VB6" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            exit 124
+          }
+
+          Write-Host "VB6.exe exit code: $($proc.ExitCode)"
+
+          if (Test-Path $log) {
+            Write-Host "===== VB6 Build Log ====="
+            Get-Content -Path $log
+            Write-Host "==========================="
+          } else {
+            throw "Build log was not generated: $log"
+          }
+
+          if ($proc.ExitCode -ne 0) {
+            throw "VB6 build failed with exit code $($proc.ExitCode)."
+          }
+
+          # 檢查現行路徑與 vbp 檔案位置是否正確
+          [Environment]::GetEnvironmentVariable("GITHUB_WORKSPACE")
+          Get-ChildItem -Recurse -Filter "*.vbp"
+
+          # 雙重檢查日誌中是否有常見編譯錯誤字樣
+          $errMatches = Select-String -Path $log -Pattern "Compile error|Command line error|Can't find project or library|Permission denied" -SimpleMatch:$false
+          if ($errMatches) {
+            throw "Detected error lines in VB6 log."
+          }
+
+      - name: Move compiled binary to dist
+        shell: pwsh
+        run: |
+          $vbpDir = Split-Path -Parent (Resolve-Path $env:VBP_PATH).Path
+          # 假設 .vbp 設定產出 Project1.exe 在專案目錄下
+          # 編譯出的執行檔名稱可能與專案檔名稱不同，需查看 .vbp 內的 ExeName32 設定
+          # 請根據你的專案設定修改此處的檔名
+          $builtExe = Join-Path $vbpDir "Project1.exe"
+          if (-not (Test-Path $builtExe)) {
+            throw "Compiled binary not found: $builtExe"
+          }
+          Move-Item -Path $builtExe -Destination (Join-Path $env:OUT_DIR "Project1.exe") -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project1-vb6-exe
+          # 假設 .vbp 設定產出 Project1.exe 在專案目錄下
+          # 編譯出的執行檔名稱可能與專案檔名稱不同，需查看 .vbp 內的 ExeName32 設定
+          # 請根據你的專案設定修改此處的檔名
+          path: dist/Project1.exe
+
+      - name: Post-build cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Process -Name "VB6" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
