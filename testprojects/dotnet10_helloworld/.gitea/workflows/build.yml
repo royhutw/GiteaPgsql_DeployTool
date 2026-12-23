@@ -1,0 +1,43 @@
+name: .NET 10 Windows Build
+
+on: [push]
+
+jobs:
+  build-and-audit:
+    runs-on: windows
+    steps:
+      - name: 查詢 Windows Workspace 路徑
+        shell: powershell
+        run: |
+          Write-Host "目前執行目錄 (Get-Location): $(Get-Location)"
+          Write-Host "GITEA_WORKSPACE 環境變數: $env:GITEA_WORKSPACE"
+          Write-Host "gitea.workspace 上下文: ${{ gitea.workspace }}"
+          Write-Host "RUNNER_WORKSPACE 上層目錄: $env:RUNNER_WORKSPACE"
+
+      - name: 1. 檢出程式碼
+        uses: actions/checkout@v4
+
+      - name: 2. 還原套件並執行內建弱點掃描
+        run: |
+          dotnet restore
+          dotnet list package --vulnerable --include-transitive
+
+      - name: 3. 建置專案
+        run: dotnet build --no-restore --configuration Release --output ./publish
+
+      - name: 4. 安裝並產生 SBOM (SPDX 格式)
+        run: |
+          dotnet tool update --global Microsoft.Sbom.DotNetTool
+          sbom-tool generate -b ./publish -bc . -pn HelloGiteaRunner -pv 1.0.0 -ps MyCompany -nsb https://example.com
+
+      - name: 5. 使用 Trivy 進行安全弱點掃描
+        shell: powershell
+        env:
+          # 指定固定的快取目錄，避免 LocalSystem 權限或每次重抓漏洞資料庫 (DB)
+          TRIVY_CACHE_DIR: D:\trivy-cache
+        run: |
+          # 方式 A：直接掃描步驟 4 產生的 SPDX SBOM 檔案（速度最快）
+          trivy sbom ./publish/_manifest/spdx_2.2/manifest.spdx.json --severity HIGH,CRITICAL --exit-code 1
+
+          # 方式 B：如果想連同專案目錄下的設定檔／秘密金鑰一起掃描，可改用以下指令：
+          # trivy fs . --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1
