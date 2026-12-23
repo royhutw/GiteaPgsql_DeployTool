@@ -1,35 +1,21 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
     [string]$InstallPath = "C:\gitea-runner",
-
-    [Parameter(Mandatory = $true)]
     [string]$DownloadUrl = "https://dl.gitea.com/gitea-runner/6.2.1/gitea-runner-6.2.1-windows-amd64.exe",
-
     [string]$Sha256 = "2a733d13c892166fc1e339d6f23ef68ba09bc47dddc65795d53e1ff96ffba15e",
-
     [ValidateSet("LocalSystem", "User")]
     [string]$ServiceIdentity = "LocalSystem",
-
-    [string]$ServiceUser = "", # 若ServiceIdentity = "User"則需提供，例如 ".\runner" 或 "RUNNER"
-
-    [Parameter(Mandatory = $true)]
+    [string]$ServiceUser = "",
     [string]$GiteaUrl = "http://gitea",
-
-    [int]$GiteaPort = 3000, # 0 表示使用 GiteaUrl 自帶的 port 或預設 80/443
-
-    [Parameter(Mandatory = $true)]
+    [int]$GiteaPort = 3000,
     [string]$RunnerName = "runner01",
-
-    [Parameter(Mandatory = $true)]
     [string]$RunnerLabels = "windows,self-hosted,dotnet-sdk,vb6",
 
     [Parameter(Mandatory = $true)]
-    [string]$RunnerToken, # 從 Gitea 取得的 Runner 註冊 Token
+    [string]$RunnerToken,
 
     [string]$CacheDir = "C:\gitea-runner-cache\actcache",
     [string]$WorkdirParent = "C:\gitea-runner-cache\work",
-
     [string]$ServiceName = "gitea-runner",
     [switch]$ForceRegister,
     [switch]$SkipDownload
