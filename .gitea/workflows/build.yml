@@ -10,6 +10,7 @@ jobs:
     # 建議在 config.yaml 中將此 label 的 runner 並行數設為 1
     runs-on: [ "windows-server", "vb6" ]
 
+    # 請記得將Project1.vbp修改為你的專案檔案名稱
     env:
       VB6_EXE: 'C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.exe'
       VBP_PATH: 'Project1.vbp'
@@ -87,7 +88,7 @@ jobs:
             throw "VB6 build failed with exit code $($proc.ExitCode)."
           }
 
-          # 檢查
+          # 檢查現行路徑與 vbp 檔案位置是否正確
           [Environment]::GetEnvironmentVariable("GITHUB_WORKSPACE")
           Get-ChildItem -Recurse -Filter "*.vbp"
 
@@ -102,6 +103,8 @@ jobs:
         run: |
           $vbpDir = Split-Path -Parent (Resolve-Path $env:VBP_PATH).Path
           # 假設 .vbp 設定產出 Project1.exe 在專案目錄下
+          # 編譯出的執行檔名稱可能與專案檔名稱不同，需查看 .vbp 內的 ExeName32 設定
+          # 請根據你的專案設定修改此處的檔名
           $builtExe = Join-Path $vbpDir "Project1.exe"
           if (-not (Test-Path $builtExe)) {
             throw "Compiled binary not found: $builtExe"
@@ -112,6 +115,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Project1-vb6-exe
+          # 假設 .vbp 設定產出 Project1.exe 在專案目錄下
+          # 編譯出的執行檔名稱可能與專案檔名稱不同，需查看 .vbp 內的 ExeName32 設定
+          # 請根據你的專案設定修改此處的檔名
           path: dist/Project1.exe
 
       - name: Post-build cleanup
