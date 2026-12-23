@@ -4,7 +4,7 @@ on: [push]
 
 jobs:
   build-and-audit:
-    runs-on: windows
+    runs-on: runs-on: [ "windows-server", "dotnet-sdk" ]
     steps:
       - name: 查詢 Windows Workspace 路徑
         shell: powershell
