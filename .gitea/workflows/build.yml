@@ -2,7 +2,7 @@ name: Build VB6
 
 on:
   push:
-    branches: [ "main", "release/**" ]
+    branches: [ "master", "main", "release/**" ]
   workflow_dispatch:
 
 jobs:
@@ -12,7 +12,7 @@ jobs:
 
     env:
       VB6_EXE: 'C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.exe'
-      VBP_PATH: 'src\Project1.vbp'
+      VBP_PATH: 'Project1.vbp'
       OUT_DIR: 'dist'
       LOG_PATH: 'build\vb6-make.log'
 
@@ -86,6 +86,10 @@ jobs:
           if ($proc.ExitCode -ne 0) {
             throw "VB6 build failed with exit code $($proc.ExitCode)."
           }
+
+          # 檢查
+          [Environment]::GetEnvironmentVariable("GITHUB_WORKSPACE")
+          Get-ChildItem -Recurse -Filter "*.vbp"
 
           # 雙重檢查日誌中是否有常見編譯錯誤字樣
           $errMatches = Select-String -Path $log -Pattern "Compile error|Command line error|Can't find project or library|Permission denied" -SimpleMatch:$false
